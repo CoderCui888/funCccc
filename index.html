@@ -172,7 +172,6 @@
     .card-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
     }
 
@@ -264,7 +263,6 @@
       pointer-events: auto;
     }
 
-    /* 窄屏时气泡改为卡片下方 */
     @media (max-width: 860px) {
       .reminder-bubble {
         top: auto;
@@ -324,6 +322,35 @@
     }
 
     .bubble-close:hover { filter: brightness(1.15); }
+
+    /* ---------- 卡片内小按钮（右下角） ---------- */
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .mini-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--btn-border);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: 0.02em;
+    }
+
+    .mini-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+    }
+
+    .mini-btn:active {
+      transform: translateY(0) scale(0.97);
+    }
   </style>
 </head>
 <body data-theme="light">
@@ -360,7 +387,7 @@
   <main class="main-area">
     <div class="card-grid">
 
-      <!-- 卡片 1：久坐提醒 -->
+      <!-- 第一行 卡片 1：久坐提醒 -->
       <section class="task-card" id="moveCard">
         <div class="card-head">
           <div class="card-icon">🏃</div>
@@ -383,7 +410,7 @@
         </div>
       </section>
 
-      <!-- 卡片 2：喝水提醒 -->
+      <!-- 第一行 卡片 2：喝水提醒 -->
       <section class="task-card" id="waterCard">
         <div class="card-head">
           <div class="card-icon">💧</div>
@@ -396,6 +423,10 @@
         </div>
         <div class="card-progress"><div class="card-progress-fill" id="waterProgress"></div></div>
 
+        <div class="card-actions">
+          <button class="mini-btn" id="waterTestBtn">立即提醒</button>
+        </div>
+
         <div class="reminder-bubble" id="waterBubble">
           <div class="mascot">🐸</div>
           <div>
@@ -403,6 +434,52 @@
             <div class="bubble-sub">奶蛙提醒你补水</div>
           </div>
           <button class="bubble-close" data-close="waterBubble" aria-label="关闭">✕</button>
+        </div>
+      </section>
+
+      <!-- 第二行 卡片 3：午饭提醒 -->
+      <section class="task-card" id="lunchCard">
+        <div class="card-head">
+          <div class="card-icon">🍚</div>
+          <div class="card-title">午饭提醒</div>
+        </div>
+        <div class="card-desc">每天中午 12:15 提醒你该吃饭啦。</div>
+        <div class="countdown-wrap">
+          <span class="countdown" id="lunchCountdown">--:--</span>
+          <span class="countdown-label" id="lunchLabel">后提醒</span>
+        </div>
+        <div class="card-progress"><div class="card-progress-fill" id="lunchProgress"></div></div>
+
+        <div class="reminder-bubble" id="lunchBubble">
+          <div class="mascot">🍜</div>
+          <div>
+            <div class="bubble-text">到点吃饭啦，别饿着肚子。</div>
+            <div class="bubble-sub">12:15 午饭提醒</div>
+          </div>
+          <button class="bubble-close" data-close="lunchBubble" aria-label="关闭">✕</button>
+        </div>
+      </section>
+
+      <!-- 第二行 卡片 4：下班提醒 -->
+      <section class="task-card" id="offworkCard">
+        <div class="card-head">
+          <div class="card-icon">🌙</div>
+          <div class="card-title">下班提醒</div>
+        </div>
+        <div class="card-desc">每天下午 18:05 提醒你下班时间到。</div>
+        <div class="countdown-wrap">
+          <span class="countdown" id="offworkCountdown">--:--</span>
+          <span class="countdown-label" id="offworkLabel">后提醒</span>
+        </div>
+        <div class="card-progress"><div class="card-progress-fill" id="offworkProgress"></div></div>
+
+        <div class="reminder-bubble" id="offworkBubble">
+          <div class="mascot">🎉</div>
+          <div>
+            <div class="bubble-text">下班时间到，收拾收拾走人吧！</div>
+            <div class="bubble-sub">18:05 下班提醒</div>
+          </div>
+          <button class="bubble-close" data-close="offworkBubble" aria-label="关闭">✕</button>
         </div>
       </section>
 
@@ -456,15 +533,20 @@
         setTheme(h >= 19 || h < 6 ? 'dark' : 'light');
       }
 
-      // ---------- 通用倒计时器 ----------
-      function createTimer(config) {
-        const {
-          durationMs,
-          countdownEl,
-          progressEl,
-          bubbleEl,
-          onCycleEnd
-        } = config;
+      // ---------- 气泡 ----------
+      function showBubble(el) { el.classList.add('show'); }
+      function hideBubble(el) { el.classList.remove('show'); }
+
+      document.querySelectorAll('.bubble-close').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.close);
+          if (target) hideBubble(target);
+        });
+      });
+
+      // ---------- 周期倒计时器（久坐 / 喝水） ----------
+      function createCycleTimer(config) {
+        const { durationMs, countdownEl, progressEl, bubbleEl } = config;
         let endTime = Date.now() + durationMs;
 
         function format(ms) {
@@ -477,10 +559,7 @@
         function tick() {
           const remaining = endTime - Date.now();
           if (remaining <= 0) {
-            // 触发提醒
             showBubble(bubbleEl);
-            if (onCycleEnd) onCycleEnd();
-            // 重置下一个周期
             endTime = Date.now() + durationMs;
             countdownEl.textContent = format(durationMs);
             progressEl.style.width = '0%';
@@ -494,7 +573,8 @@
         tick();
         const id = setInterval(tick, 1000);
         return {
-          reset() {
+          triggerNow() {
+            showBubble(bubbleEl);
             endTime = Date.now() + durationMs;
             tick();
           },
@@ -502,46 +582,99 @@
         };
       }
 
-      // 气泡显示/隐藏
-      function showBubble(el) {
-        el.classList.add('show');
-      }
-      function hideBubble(el) {
-        el.classList.remove('show');
-      }
+      // ---------- 每日定时提醒（午饭 / 下班） ----------
+      function createDailyTimer(config) {
+        const { hour, minute, countdownEl, progressEl, bubbleEl, labelEl } = config;
+        let firedToday = false;
 
-      // 关闭按钮
-      document.querySelectorAll('.bubble-close').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const target = document.getElementById(btn.dataset.close);
-          if (target) hideBubble(target);
-        });
-      });
-
-      // 点击卡片外部时也收起气泡（可选）
-      document.addEventListener('click', (e) => {
-        if (!e.target.closest('.reminder-bubble') && !e.target.closest('.bubble-close')) {
-          document.querySelectorAll('.reminder-bubble.show').forEach(b => {
-            // 不自动关闭，避免提醒刚出现就被点掉；这里保留手动关闭
-          });
+        function nextTarget(from) {
+          const t = new Date(from);
+          t.setHours(hour, minute, 0, 0);
+          if (t.getTime() <= from.getTime()) {
+            t.setDate(t.getDate() + 1);
+          }
+          return t;
         }
-      });
 
-      // ---------- 初始化两个计时器 ----------
-      // 久坐提醒：60 分钟
-      createTimer({
+        function format(ms) {
+          const totalSec = Math.max(0, Math.ceil(ms / 1000));
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+          return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function tick() {
+          const now = new Date();
+          const target = nextTarget(now);
+          const remaining = target.getTime() - now.getTime();
+
+          // 判断是否刚到达今天的提醒时间
+          const isSameDay = target.getDate() === now.getDate()
+            && target.getMonth() === now.getMonth()
+            && target.getFullYear() === now.getFullYear();
+
+          // 到达时刻（剩余不足 1 秒且目标就是今天）触发一次
+          if (!firedToday && remaining <= 1000 && isSameDay) {
+            showBubble(bubbleEl);
+            firedToday = true;
+          }
+
+          // 跨天重置 firedToday
+          if (remaining > 1000 && firedToday) {
+            firedToday = false;
+          }
+
+          countdownEl.textContent = format(remaining);
+          if (labelEl) {
+            labelEl.textContent = isSameDay ? '后提醒' : '明天提醒';
+          }
+
+          // 进度：以 24 小时为周期大致展示
+          const dayMs = 24 * 60 * 60 * 1000;
+          const pct = ((dayMs - remaining) / dayMs) * 100;
+          progressEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        }
+
+        tick();
+        const id = setInterval(tick, 1000);
+        return { stop() { clearInterval(id); } };
+      }
+
+      // ---------- 初始化计时器 ----------
+      createCycleTimer({
         durationMs: 60 * 60 * 1000,
         countdownEl: document.getElementById('moveCountdown'),
         progressEl: document.getElementById('moveProgress'),
         bubbleEl: document.getElementById('moveBubble')
       });
 
-      // 喝水提醒：15 分钟
-      createTimer({
+      const waterTimer = createCycleTimer({
         durationMs: 15 * 60 * 1000,
         countdownEl: document.getElementById('waterCountdown'),
         progressEl: document.getElementById('waterProgress'),
         bubbleEl: document.getElementById('waterBubble')
+      });
+
+      // 喝水卡片“立即提醒”按钮
+      document.getElementById('waterTestBtn').addEventListener('click', () => {
+        waterTimer.triggerNow();
+      });
+
+      createDailyTimer({
+        hour: 12, minute: 15,
+        countdownEl: document.getElementById('lunchCountdown'),
+        progressEl: document.getElementById('lunchProgress'),
+        bubbleEl: document.getElementById('lunchBubble'),
+        labelEl: document.getElementById('lunchLabel')
+      });
+
+      createDailyTimer({
+        hour: 18, minute: 5,
+        countdownEl: document.getElementById('offworkCountdown'),
+        progressEl: document.getElementById('offworkProgress'),
+        bubbleEl: document.getElementById('offworkBubble'),
+        labelEl: document.getElementById('offworkLabel')
       });
 
       // ---------- 启动 ----------
