@@ -119,12 +119,15 @@
       margin: 0 auto;
     }
 
-    .card-grid {
+    /* 每行独立网格：第一行两张，第二行两张 */
+    .row-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 20px;
       align-items: stretch;
+      margin-bottom: 20px;
     }
+    .row-grid:last-child { margin-bottom: 0; }
 
     .task-card {
       position: relative;
@@ -154,9 +157,7 @@
     }
 
     .card-title { font-size: 1rem; font-weight: 600; letter-spacing: 0.02em; }
-
     .card-desc { font-size: 0.82rem; color: var(--subtext); line-height: 1.55; }
-
     .countdown-wrap { display: flex; align-items: baseline; gap: 6px; margin-top: auto; }
 
     .countdown {
@@ -164,51 +165,74 @@
       color: var(--accent); font-variant-numeric: tabular-nums;
       letter-spacing: 0.02em; line-height: 1;
     }
-
     .countdown-label { font-size: 0.75rem; color: var(--subtext); letter-spacing: 0.08em; }
 
     .card-progress {
       height: 6px; border-radius: 999px; background: var(--btn-bg);
       overflow: hidden; border: 1px solid var(--btn-border);
     }
-
     .card-progress-fill {
       height: 100%; width: 0%; border-radius: 999px;
       background: var(--accent); transition: width 0.6s linear;
     }
 
-    /* ---------- 提醒气泡：改为卡片内正常文档流 ---------- */
+    /* ---------- 浮层气泡：绝对定位在卡片上方，不撑高卡片 ---------- */
     .reminder-bubble {
-      position: relative;
-      z-index: 5;
-      width: 100%;
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 12px);
+      transform: translate(-50%, 8px) scale(0.96);
+      width: max-content;
+      max-width: min(320px, 86vw);
+      z-index: 70;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px 14px;
+      padding: 12px 34px 12px 14px;
       border-radius: 16px;
       background: var(--panel-bg);
       border: 1px solid var(--accent);
-      box-shadow: var(--panel-shadow);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      max-height: 0;
       opacity: 0;
-      overflow: hidden;
-      transform: translateY(6px);
-      transition: opacity 0.28s ease, transform 0.28s ease, max-height 0.28s ease, padding 0.28s ease;
-      padding-top: 0;
-      padding-bottom: 0;
-      margin-top: -16px;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.26s ease;
     }
 
     .reminder-bubble.show {
       opacity: 1;
-      transform: translateY(0);
-      max-height: 140px;
-      padding-top: 12px;
-      padding-bottom: 12px;
-      margin-top: 0;
+      pointer-events: auto;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    /* 气泡底部小三角，指向卡片 */
+    .reminder-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translateX(-50%);
+      border: 8px solid transparent;
+      border-top-color: var(--accent);
+    }
+
+    /* 窄屏时改为显示在卡片正下方，同样不撑高卡片 */
+    @media (max-width: 620px) {
+      .reminder-bubble {
+        bottom: auto;
+        top: calc(100% + 12px);
+        transform: translate(-50%, -8px) scale(0.96);
+      }
+      .reminder-bubble.show {
+        transform: translate(-50%, 0) scale(1);
+      }
+      .reminder-bubble::after {
+        top: auto;
+        bottom: 100%;
+        border-top-color: transparent;
+        border-bottom-color: var(--accent);
+      }
     }
 
     .mascot {
@@ -277,9 +301,9 @@
   </div>
 
   <main class="main-area">
-    <div class="card-grid">
+    <!-- 第一行：久坐 + 喝水 -->
+    <div class="row-grid">
 
-      <!-- 久坐 -->
       <section class="task-card" id="moveCard">
         <div class="card-head"><div class="card-icon">🏃</div><div class="card-title">起身运动提醒</div></div>
         <div class="card-desc">每隔一小时站起来活动一下，防止久坐伤身。</div>
@@ -298,7 +322,6 @@
         </div>
       </section>
 
-      <!-- 喝水 -->
       <section class="task-card" id="waterCard">
         <div class="card-head"><div class="card-icon">💧</div><div class="card-title">喝水提醒</div></div>
         <div class="card-desc">每 15 分钟提醒一次，保持身体水分。</div>
@@ -320,7 +343,11 @@
         </div>
       </section>
 
-      <!-- 午饭 -->
+    </div>
+
+    <!-- 第二行：午饭 + 下班 -->
+    <div class="row-grid">
+
       <section class="task-card" id="lunchCard">
         <div class="card-head"><div class="card-icon">🍚</div><div class="card-title">午饭提醒</div></div>
         <div class="card-desc">每天中午 12:15 提醒你该吃饭啦。</div>
@@ -339,7 +366,6 @@
         </div>
       </section>
 
-      <!-- 下班 -->
       <section class="task-card" id="offworkCard">
         <div class="card-head"><div class="card-icon">🌙</div><div class="card-title">下班提醒</div></div>
         <div class="card-desc">每天下午 18:05 提醒你下班时间到。</div>
